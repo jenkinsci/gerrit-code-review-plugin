@@ -40,7 +40,9 @@ public class ChangeSCMRevisionTest {
 
     ChangeSCMRevision revision =
         new ChangeSCMRevision(
-            new ChangeSCMHead(refs.entrySet().iterator().next(), "master", checkerUuids), "1234");
+            new ChangeSCMHead(
+                refs.entrySet().iterator().next(), "11/11111/1", "master", checkerUuids),
+            "1234");
     assertFalse(revision.equivalent(revision));
   }
 
@@ -50,7 +52,9 @@ public class ChangeSCMRevisionTest {
 
     ChangeSCMRevision revision =
         new ChangeSCMRevision(
-            new ChangeSCMHead(refs.entrySet().iterator().next(), "master", checkerUuids), "1234");
+            new ChangeSCMHead(
+                refs.entrySet().iterator().next(), "11/11111/1", "master", checkerUuids),
+            "1234");
     assertTrue(revision.equivalent(revision));
   }
 }
