@@ -99,7 +99,8 @@ public class PendingChecksFilterTests {
     refs.put("refs/changes/22/22222/2", ObjectId.zeroId());
 
     ChangeSCMHead head =
-        new ChangeSCMHead(refs.entrySet().iterator().next(), "master", new HashSet<String>());
+        new ChangeSCMHead(
+            refs.entrySet().iterator().next(), "22/22222/2", "master", new HashSet<String>());
 
     assertTrue(filter.isExcluded(request, head));
   }
@@ -110,7 +111,8 @@ public class PendingChecksFilterTests {
     refs.put("refs/changes/11/11111/1", ObjectId.zeroId());
 
     ChangeSCMHead head =
-        new ChangeSCMHead(refs.entrySet().iterator().next(), "master", new HashSet<String>());
+        new ChangeSCMHead(
+            refs.entrySet().iterator().next(), "11/11111/1", "master", new HashSet<String>());
 
     assertFalse(filter.isExcluded(request, head));
   }

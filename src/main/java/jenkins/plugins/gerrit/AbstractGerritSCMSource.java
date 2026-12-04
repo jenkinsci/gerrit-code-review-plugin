@@ -260,7 +260,13 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
 
         if (refKey.startsWith(R_CHANGES)) {
           try {
-            if (processChangeRequest(repository, walk, request, ref, listener)) {
+            if (processChangeRequest(
+                repository,
+                walk,
+                request,
+                ref,
+                openChangesByPatchSetRefName.get(refKey).branch,
+                listener)) {
               listener.getLogger().format("Processed %d changes (query complete)%n", changesCount);
               return;
             }
@@ -501,13 +507,14 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
       final RevWalk walk,
       GerritSCMSourceRequest request,
       final Map.Entry<String, ObjectId> ref,
+      String targetBranch,
       final TaskListener listener)
       throws IOException, InterruptedException {
     final String branchName = StringUtils.removeStart(ref.getKey(), R_CHANGES);
     Set<String> pendingCheckerUuids = getPendingCheckerUuids(request, ref);
     boolean succeeded =
         request.process(
-            new ChangeSCMHead(ref, branchName, pendingCheckerUuids),
+            new ChangeSCMHead(ref, branchName, targetBranch, pendingCheckerUuids),
             new SCMSourceRequest.IntermediateLambda<ObjectId>() {
               @Nullable
               @Override

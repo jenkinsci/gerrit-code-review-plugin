@@ -14,9 +14,12 @@
 
 package jenkins.plugins.gerrit;
 
+import static java.util.Objects.requireNonNull;
+
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
+import javax.annotation.CheckForNull;
 import javax.annotation.Nonnull;
 import jenkins.scm.api.SCMHead;
 import jenkins.scm.api.mixin.ChangeRequestCheckoutStrategy;
@@ -38,12 +41,19 @@ public class ChangeSCMHead extends SCMHead implements ChangeRequestSCMHead2 {
 
   private final Set<String> pendingCheckerUuids;
 
+  /** Null in heads serialized before the target branch was recorded. */
+  private final @CheckForNull String targetBranch;
+
   ChangeSCMHead(
-      Map.Entry<String, ObjectId> ref, String branchName, Set<String> pendingCheckerUuids) {
+      Map.Entry<String, ObjectId> ref,
+      String branchName,
+      String targetBranch,
+      Set<String> pendingCheckerUuids) {
     super(branchName);
     changeNumber = parseChangeNumber(ref);
     patchset = parsePatchset(ref);
     rev = ref.getValue().name();
+    this.targetBranch = requireNonNull(targetBranch);
     this.pendingCheckerUuids = pendingCheckerUuids;
   }
 
@@ -105,6 +115,9 @@ public class ChangeSCMHead extends SCMHead implements ChangeRequestSCMHead2 {
   @Nonnull
   @Override
   public SCMHead getTarget() {
-    return new SCMHead(getName());
+    if (targetBranch == null) {
+      return new SCMHead(getName());
+    }
+    return new SCMHead(targetBranch);
   }
 }
