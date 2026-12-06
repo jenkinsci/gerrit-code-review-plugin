@@ -15,6 +15,7 @@
 package jenkins.plugins.gerrit;
 
 import com.cloudbees.plugins.credentials.common.StandardUsernameCredentials;
+import hudson.model.TaskListener;
 import org.eclipse.jgit.transport.CredentialItem;
 import org.eclipse.jgit.transport.URIish;
 import org.jenkinsci.plugins.gitclient.trilead.SmartCredentialsProvider;
@@ -33,7 +34,7 @@ public class UsernamePasswordCredentialsProvider extends SmartCredentialsProvide
   }
 
   public UsernamePasswordCredentialsProvider(StandardUsernameCredentials credentials) {
-    super(FakeTaskListener.INSTANCE);
+    super(TaskListener.NULL);
 
     this.credentials = credentials;
   }

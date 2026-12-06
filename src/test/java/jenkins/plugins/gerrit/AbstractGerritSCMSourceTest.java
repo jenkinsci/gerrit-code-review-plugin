@@ -13,8 +13,13 @@
 // limitations under the License.
 package jenkins.plugins.gerrit;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.ok;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.junit.Assert.assertEquals;
 
+import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import java.util.Collections;
@@ -24,9 +29,26 @@ import java.util.stream.Stream;
 import jenkins.plugins.git.GitSCMBuilder;
 import jenkins.scm.api.SCMHead;
 import jenkins.scm.impl.mock.MockSCMRevision;
+import org.junit.Rule;
 import org.junit.Test;
 
 public class AbstractGerritSCMSourceTest {
+
+  @Rule public WireMockRule wireMock = new WireMockRule(0);
+
+  @Test
+  public void shouldGetChangeInfoFromGerrit() throws Exception {
+    stubFor(get("/config/server/version").willReturn(ok(")]}'\n\"3.10.0\"")));
+    stubFor(
+        get(urlPathEqualTo("/changes/test-project~4321"))
+            .willReturn(
+                ok(
+                    ")]}'\n{\"_number\": 4321, \"project\": \"test-project\", \"topic\": \"wiremock\"}")));
+    GerritSCMSource gerritSCMSource =
+        new GerritSCMSource("http://localhost:" + wireMock.port() + "/test-project");
+
+    assertEquals("wiremock", gerritSCMSource.getChangeInfo(4321, "test-project").get().topic);
+  }
 
   @Test
   public void providedRefSpecsAreNotRemoved() {
