@@ -36,6 +36,7 @@ import hudson.plugins.git.extensions.GitSCMExtensionDescriptor;
 import hudson.scm.RepositoryBrowser;
 import hudson.scm.SCM;
 import hudson.security.ACL;
+import hudson.security.ACLContext;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
 import hudson.util.Secret;
@@ -60,8 +61,6 @@ import jenkins.scm.impl.UncategorizedSCMHeadCategory;
 import jenkins.scm.impl.form.NamedArrayList;
 import jenkins.scm.impl.trait.Discovery;
 import jenkins.scm.impl.trait.Selection;
-import org.acegisecurity.context.SecurityContext;
-import org.acegisecurity.context.SecurityContextHolder;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jgit.transport.RefSpec;
 import org.eclipse.jgit.transport.URIish;
@@ -283,12 +282,11 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
       return jenkins.plugins.gerrit.Messages.GerritSCMSource_DisplayName();
     }
 
-    @SuppressWarnings("deprecation")
     public ListBoxModel doFillCredentialsIdItems(
         @AncestorInPath Item context,
         @QueryParameter String remote,
         @QueryParameter String credentialsId) {
-      if (context == null && !Jenkins.getActiveInstance().hasPermission(Jenkins.ADMINISTER)
+      if (context == null && !Jenkins.get().hasPermission(Jenkins.ADMINISTER)
           || context != null && !context.hasPermission(Item.EXTENDED_READ)) {
         return new StandardListBoxModel().includeCurrentValue(credentialsId);
       }
@@ -296,8 +294,8 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
           .includeEmptyValue()
           .includeMatchingAs(
               context instanceof Queue.Task
-                  ? Tasks.getAuthenticationOf((Queue.Task) context)
-                  : ACL.SYSTEM,
+                  ? Tasks.getAuthenticationOf2((Queue.Task) context)
+                  : ACL.SYSTEM2,
               context,
               StandardUsernameCredentials.class,
               URIRequirementBuilder.fromUri(remote).build(),
@@ -308,7 +306,7 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
     @SuppressWarnings("deprecation")
     public FormValidation doCheckCredentialsId(
         @AncestorInPath Item context, @QueryParameter String remote, @QueryParameter String value) {
-      if (context == null && !Jenkins.getActiveInstance().hasPermission(Jenkins.ADMINISTER)
+      if (context == null && !Jenkins.get().hasPermission(Jenkins.ADMINISTER)
           || context != null && !context.hasPermission(Item.EXTENDED_READ)) {
         return FormValidation.ok();
       }
@@ -326,12 +324,12 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
       }
 
       for (ListBoxModel.Option o :
-          CredentialsProvider.listCredentials(
+          CredentialsProvider.listCredentialsInItem(
               StandardUsernameCredentials.class,
               context,
               context instanceof Queue.Task
-                  ? Tasks.getAuthenticationOf((Queue.Task) context)
-                  : ACL.SYSTEM,
+                  ? Tasks.getAuthenticationOf2((Queue.Task) context)
+                  : ACL.SYSTEM2,
               URIRequirementBuilder.fromUri(remote).build(),
               GitClient.CREDENTIALS_MATCHER)) {
         if (StringUtils.equals(value, o.value)) {
@@ -349,10 +347,9 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
       return FormValidation.warning("Cannot find any credentials with id " + value);
     }
 
-    @SuppressWarnings("deprecation")
     @Restricted(NoExternalUse.class)
     public GitSCM.DescriptorImpl getSCMDescriptor() {
-      return (GitSCM.DescriptorImpl) Jenkins.getActiveInstance().getDescriptor(GitSCM.class);
+      return (GitSCM.DescriptorImpl) Jenkins.get().getDescriptor(GitSCM.class);
     }
 
     @Restricted(DoNotUse.class)
@@ -423,9 +420,7 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
       // run in high privilege to see all the projects anonymous users don't see.
       // this is safe because when we actually schedule a build, it's a build that can
       // happen at some random time anyway.
-      Jenkins jenkins = Jenkins.getInstance();
-      SecurityContext old = jenkins.getACL().impersonate(ACL.SYSTEM);
-      try {
+      try (ACLContext acl = ACL.as2(ACL.SYSTEM2)) {
         if (branches.length > 0) {
           final URIish u = uri;
           for (final String branch : branches) {
@@ -547,8 +542,6 @@ public class GerritSCMSource extends AbstractGerritSCMSource {
             }
           }
         }
-      } finally {
-        SecurityContextHolder.setContext(old);
       }
       if (!notified[0]) {
         result.add(

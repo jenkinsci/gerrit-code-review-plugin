@@ -37,7 +37,6 @@ import java.util.Optional;
 import java.util.Set;
 import jenkins.model.Jenkins;
 import jenkins.scm.api.SCMSourceOwner;
-import org.acegisecurity.Authentication;
 import org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject;
 import org.kohsuke.stapler.Stapler;
 import org.slf4j.Logger;
@@ -75,7 +74,7 @@ public class GerritWebHook implements UnprotectedRootAction {
     return URLNAME;
   }
 
-  @SuppressWarnings({"unused", "deprecation"})
+  @SuppressWarnings("unused")
   public void doIndex() throws IOException {
     HttpServletRequest req = Stapler.getCurrentRequest2();
     String jobName = req.getParameter("jobName");
@@ -85,15 +84,11 @@ public class GerritWebHook implements UnprotectedRootAction {
     getBody(req)
         .ifPresent(
             projectEvent -> {
-              String username = "anonymous";
-              Authentication authentication = getJenkinsInstance().getAuthentication();
-              if (authentication != null) {
-                username = authentication.getName();
-              }
+              String username = Jenkins.getAuthentication2().getName();
 
               log.info("GerritWebHook invoked by user '{}' for event: {}", username, projectEvent);
 
-              try (ACLContext acl = ACL.as(ACL.SYSTEM)) {
+              try (ACLContext acl = ACL.as2(ACL.SYSTEM2)) {
                 List<WorkflowMultiBranchProject> jenkinsItems =
                     getJenkinsInstance()
                         .getAllItems(WorkflowMultiBranchProject.class)
@@ -176,11 +171,11 @@ public class GerritWebHook implements UnprotectedRootAction {
   }
 
   public static GerritWebHook get() {
-    return Jenkins.getInstance().getExtensionList(RootAction.class).get(GerritWebHook.class);
+    return Jenkins.get().getExtensionList(RootAction.class).get(GerritWebHook.class);
   }
 
   @NonNull
   public static Jenkins getJenkinsInstance() throws IllegalStateException {
-    return Jenkins.getInstance();
+    return Jenkins.get();
   }
 }
