@@ -18,6 +18,7 @@ import static java.util.Objects.requireNonNull;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import java.io.Serial;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
@@ -31,7 +32,7 @@ public class ChangeSCMHead extends SCMHead implements ChangeRequestSCMHead2 {
 
   private static final Logger LOGGER = Logger.getLogger(ChangeSCMHead.class.getName());
 
-  private static final long serialVersionUID = 1;
+  @Serial private static final long serialVersionUID = 1;
 
   private final int changeNumber;
 

@@ -152,8 +152,8 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
         Map<String, ChangeInfo> openChangesByPatchRefName)
         throws InterruptedException {
 
-      if (head instanceof ChangeSCMHead) {
-        return new SCMRevisionImpl(head, ((ChangeSCMHead) head).getRev());
+      if (head instanceof ChangeSCMHead change) {
+        return new SCMRevisionImpl(head, change.getRev());
       }
 
       for (Branch b : client.getRemoteBranches()) {
@@ -374,9 +374,7 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
         throws IOException, InterruptedException {
 
       SCMSourceOwner owner = getOwner();
-      if (owner instanceof Actionable && head instanceof ChangeSCMHead) {
-        final Actionable actionableOwner = (Actionable) owner;
-        final ChangeSCMHead change = (ChangeSCMHead) head;
+      if (owner instanceof Actionable actionableOwner && head instanceof ChangeSCMHead change) {
         String gerritBaseUrl = getGerritBaseUrl();
 
         return actionableOwner

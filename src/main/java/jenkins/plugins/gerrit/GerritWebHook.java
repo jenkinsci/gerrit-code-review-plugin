@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import jenkins.model.Jenkins;
 import jenkins.scm.api.SCMSourceOwner;
 import org.acegisecurity.Authentication;
@@ -100,7 +99,7 @@ public class GerritWebHook implements UnprotectedRootAction {
                         .getAllItems(WorkflowMultiBranchProject.class)
                         .stream()
                         .filter(job -> isJobNameNullOrEmpty || job.getName().equals(jobName))
-                        .collect(Collectors.toList());
+                        .toList();
                 if (!isJobNameNullOrEmpty) {
                   if (jenkinsItems.isEmpty()) {
                     log.error("Job '{}' not found or not a multi-branch pipeline", jobName);
