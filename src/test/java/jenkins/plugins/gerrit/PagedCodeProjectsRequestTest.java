@@ -29,7 +29,7 @@ public class PagedCodeProjectsRequestTest {
 
   private static final int CHUNK_MAX_SIZE = 4;
 
-  @Rule public GerritMockServerRule g = new GerritMockServerRule(this);
+  @Rule public GerritMockServerRule g = new GerritMockServerRule();
 
   private PagedCodeProjectsRequest request;
 

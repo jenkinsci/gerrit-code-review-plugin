@@ -42,7 +42,7 @@ import org.junit.Test;
 
 public class GerritSCMNavigatorTest {
 
-  @Rule public GerritMockServerRule g = new GerritMockServerRule(this);
+  @Rule public GerritMockServerRule g = new GerritMockServerRule();
 
   @Test
   public void testId() {

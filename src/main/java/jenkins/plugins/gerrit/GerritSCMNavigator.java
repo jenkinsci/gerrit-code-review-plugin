@@ -24,6 +24,7 @@ import com.cloudbees.plugins.credentials.common.StandardUsernamePasswordCredenti
 import com.cloudbees.plugins.credentials.domains.URIRequirementBuilder;
 import com.google.gerrit.extensions.api.GerritApi;
 import com.google.gerrit.extensions.common.ProjectInfo;
+import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.model.Item;
@@ -34,19 +35,17 @@ import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import javax.annotation.CheckForNull;
-import javax.annotation.Nonnull;
 import jenkins.model.Jenkins;
 import jenkins.scm.api.SCMNavigator;
 import jenkins.scm.api.SCMNavigatorDescriptor;
 import jenkins.scm.api.SCMSourceObserver;
 import jenkins.scm.api.trait.SCMNavigatorRequest;
-import jenkins.scm.api.trait.SCMSourceTrait;
 import jenkins.scm.api.trait.SCMSourceTraitDescriptor;
 import jenkins.scm.api.trait.SCMTrait;
 import jenkins.scm.impl.form.NamedArrayList;
@@ -63,7 +62,7 @@ public class GerritSCMNavigator extends SCMNavigator {
   @CheckForNull private String serverUrl;
   private boolean insecureHttps;
   @CheckForNull private String credentialsId;
-  @Nonnull private List<? extends SCMTrait<?>> traits;
+  @NonNull private List<SCMTrait<? extends SCMTrait<?>>> traits;
 
   public GerritSCMNavigator() {
     this(null, false, null, Collections.emptyList());
@@ -74,7 +73,7 @@ public class GerritSCMNavigator extends SCMNavigator {
       String serverUrl,
       boolean insecureHttps,
       String credentialsId,
-      List<? extends SCMTrait<?>> traits) {
+      List<SCMTrait<? extends SCMTrait<?>>> traits) {
     this.serverUrl = StringUtils.trimToNull(serverUrl);
     this.insecureHttps = insecureHttps;
     this.credentialsId = StringUtils.defaultIfBlank(credentialsId, null);
@@ -82,7 +81,7 @@ public class GerritSCMNavigator extends SCMNavigator {
         ofNullable(traits).map(Collections::unmodifiableList).orElseGet(Collections::emptyList);
   }
 
-  @Nonnull
+  @NonNull
   @Override
   protected String id() {
     Map<String, String> attributes = new LinkedHashMap<>();
@@ -97,7 +96,7 @@ public class GerritSCMNavigator extends SCMNavigator {
   }
 
   @Override
-  public void visitSources(@Nonnull SCMSourceObserver observer)
+  public void visitSources(@NonNull SCMSourceObserver observer)
       throws IOException, InterruptedException {
     GerritURI gerritURI;
     GerritApi gerritApi;
@@ -133,7 +132,7 @@ public class GerritSCMNavigator extends SCMNavigator {
     }
   }
 
-  private GerritApiBuilder createGerritApiBuilder(@Nonnull SCMSourceObserver observer)
+  private GerritApiBuilder createGerritApiBuilder(@NonNull SCMSourceObserver observer)
       throws URISyntaxException {
     return new GerritApiBuilder()
         .logger(observer.getListener().getLogger())
@@ -181,7 +180,7 @@ public class GerritSCMNavigator extends SCMNavigator {
 
     @Override
     public SCMNavigator newInstance(String name) {
-      return new GerritSCMNavigator(null, false, null, delegate.getTraitsDefaults());
+      return new GerritSCMNavigator(null, false, null, getTraitsDefaults());
     }
 
     @NonNull
@@ -224,8 +223,9 @@ public class GerritSCMNavigator extends SCMNavigator {
       return delegate.getTraitsDescriptorLists();
     }
 
-    public List<SCMSourceTrait> getTraitsDefaults() {
-      return delegate.getTraitsDefaults();
+    @Override
+    public List<SCMTrait<? extends SCMTrait<?>>> getTraitsDefaults() {
+      return new ArrayList<>(delegate.getTraitsDefaults());
     }
   }
 
@@ -258,13 +258,13 @@ public class GerritSCMNavigator extends SCMNavigator {
     this.credentialsId = credentialsId;
   }
 
-  @Nonnull
-  public List<? extends SCMTrait<?>> getTraits() {
+  @NonNull
+  public List<SCMTrait<? extends SCMTrait<?>>> getTraits() {
     return traits;
   }
 
   @DataBoundSetter
-  public void setTraits(List<? extends SCMTrait<?>> traits) {
+  public void setTraits(List<SCMTrait<? extends SCMTrait<?>>> traits) {
     this.traits =
         ofNullable(traits).map(Collections::unmodifiableList).orElseGet(Collections::emptyList);
   }

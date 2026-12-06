@@ -1,8 +1,5 @@
 #!groovy
 
-def jenkinsVersions = [null, '2.60.1']
-def jenkinsPlatforms = ['linux']
-
 // Don't test plugin compatibility - exceeds 1 hour timeout
 // Allow failing tests to retry execution
 // buildPlugin(failFast: false)
@@ -16,7 +13,12 @@ if (env.GERRIT_API_URL == null) {
 // Allow failing tests to retry execution
 try {
   gerritReview labels: [:], message: "Build started ${env.BUILD_URL}"
-  buildPlugin(jenkinsVersions: jenkinsVersions, failFast: false, platforms: jenkinsPlatforms)
+  buildPlugin(
+    failFast: false,
+    configurations: [
+      [platform: 'linux', jdk: 21],
+      [platform: 'linux', jdk: 17],
+    ])
   if (currentBuild.result == 'UNSTABLE') {
     gerritReview labels: [Verified: 0], message: "Build is unstable, there are failed tests ${env.BUILD_URL}"
   } else {
