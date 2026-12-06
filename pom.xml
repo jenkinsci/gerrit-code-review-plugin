@@ -29,6 +29,7 @@
     <no-test-jar>false</no-test-jar>
     <concurrency>1C</concurrency>
     <hpi.bundledArtifacts>gerrit-rest-java-client</hpi.bundledArtifacts>
+    <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>
   </properties>
 
   <build>
