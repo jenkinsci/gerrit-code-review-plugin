@@ -23,13 +23,18 @@ import static org.junit.Assert.assertEquals;
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.google.gerrit.extensions.common.ChangeInfo;
+import hudson.model.TaskListener;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import jenkins.plugins.git.GitSCMBuilder;
 import jenkins.scm.api.SCMHead;
 import jenkins.scm.impl.mock.MockSCMRevision;
+import org.eclipse.jgit.lib.ObjectId;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -103,6 +108,38 @@ public class AbstractGerritSCMSourceTest {
             Sets.newHashSet("^.*/file$"), Sets.newHashSet("^.*bar.*$"), filesStream);
     assertEquals(
         Lists.newArrayList("path/to/file", "foobar"), filteredFiles.collect(Collectors.toList()));
+  }
+
+  @Test
+  public void shouldSkipCachedChangeRefsThatAreNoLongerOpen() {
+    ObjectId master = ObjectId.fromString("1111111111111111111111111111111111111111");
+    ObjectId openPatchSet = ObjectId.fromString("2222222222222222222222222222222222222222");
+    ObjectId stalePatchSet = ObjectId.fromString("3333333333333333333333333333333333333333");
+    Map<String, ObjectId> gitRefs = new HashMap<>();
+    gitRefs.put("origin/master", master);
+    gitRefs.put("origin/45/12345/1", openPatchSet);
+    // still in the local cache, but the change is no longer returned by the open changes query
+    gitRefs.put("origin/46/12346/1", stalePatchSet);
+    ChangeInfo openChange = new ChangeInfo();
+    openChange.branch = "master";
+    Map<String, ChangeInfo> openChanges =
+        Collections.singletonMap("refs/changes/45/12345/1", openChange);
+
+    Map<String, ObjectId> filteredRefs =
+        new MyGerritSCMSource()
+            .filterRemoteReferences(
+                null,
+                null,
+                gitRefs,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                openChanges,
+                TaskListener.NULL);
+
+    Map<String, ObjectId> expected = new HashMap<>();
+    expected.put("refs/heads/master", master);
+    expected.put("refs/changes/45/12345/1", openPatchSet);
+    assertEquals(expected, filteredRefs);
   }
 
   private static class MyGerritSCMSource extends AbstractGerritSCMSource {
