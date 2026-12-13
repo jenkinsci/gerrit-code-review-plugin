@@ -614,7 +614,8 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
     return Collections.<String>emptySet();
   }
 
-  private Map<String, ObjectId> filterRemoteReferences(
+  @VisibleForTesting
+  Map<String, ObjectId> filterRemoteReferences(
       Repository repo,
       RevWalk walk,
       Map<String, ObjectId> gitRefs,
@@ -633,6 +634,15 @@ public abstract class AbstractGerritSCMSource extends AbstractGitSCMSource {
           Integer patchSet = Integer.parseInt(changeMatcher.group(3));
           String patchSetRefName = getChangeRefName(changeNum, patchSet);
           ChangeInfo changeInfo = openChangesRefSpecs.get(patchSetRefName);
+          if (changeInfo == null) {
+            // A ref fetched earlier for a change that is no longer open, or no longer matches the query
+            listener
+                .getLogger()
+                .printf(
+                    "Skipping Change %d / Patch-Set %d because it is not among the open changes%n",
+                    changeNum, patchSet);
+            continue;
+          }
           String targetRef = changeInfo.branch;
 
           String patchSetRemoteRefName = getRemoteChangeRefName(changeNum, patchSet);
